@@ -9,6 +9,19 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      add_trusted_contact: { Args: { p_name: string; p_phone: string }; Returns: Json };
+      create_trip_share: { Args: { p_trip_id: string }; Returns: Json };
+      current_ride: { Args: Record<PropertyKey, never>; Returns: Json };
+      driver_trips: { Args: { p_cursor?: string; p_limit?: number }; Returns: Json };
+      get_notification_preferences: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_shared_trip: { Args: { p_token: string }; Returns: Json };
+      list_saved_places: { Args: Record<PropertyKey, never>; Returns: Json };
+      list_trusted_contacts: { Args: Record<PropertyKey, never>; Returns: Json };
+      record_consent: { Args: { p_terms_version: string }; Returns: Json };
+      remove_saved_place: { Args: { p_id: string }; Returns: Json };
+      remove_trusted_contact: { Args: { p_id: string }; Returns: Json };
+      save_place: { Args: { p_driver_note: string | null; p_kind: string; p_label: string; p_lat: number; p_lng: number; p_name: string | null; p_subtitle: string | null; p_suggest_mornings: boolean }; Returns: Json };
+      set_notification_preferences: { Args: { p_offers: boolean; p_ride: boolean; p_support: boolean }; Returns: Json };
       accept_offer: { Args: { p_offer_id: string }; Returns: Json };
       acknowledge_alert: { Args: { p_id: string; p_note: string }; Returns: undefined };
       add_trip_note: { Args: { p_body: string; p_trip_id: string }; Returns: undefined };
