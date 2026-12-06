@@ -1,83 +1,63 @@
 # Rider Admin
 
-Backend (`/api/v1` REST API for the mobile apps) and admin panel. Next.js 16 + Supabase.
-Spec: [docs/spec](docs/spec/README.md) · Outside services: [docs/integrations](docs/integrations/README.md).
+Backend (`/api/v1` for the mobile apps) and admin panel. Next.js 16 + Supabase.
 
-## Requirements
+## Setup
 
-- Node 22+
-- pnpm 12 (version pinned in `package.json`). Run `corepack enable`, or prefix commands with `npx pnpm@12.16.1`.
-- Docker Desktop, for the local database. On Windows it needs WSL 2: run `wsl --install --no-distribution` as admin, then reboot.
-
-## Run locally
+Requires Node 22+, pnpm 12 (`corepack enable`) and Docker Desktop. On Windows, Docker needs WSL 2: run `wsl --install --no-distribution` as admin, then reboot.
 
 ```bash
 pnpm install
-pnpm db:start                  # local Supabase + all migrations
-pnpm with-local next dev       # http://localhost:3000, using the local stack (ignores .env.local)
+pnpm db:start        # local Supabase + all migrations
 ```
 
-On first start the app creates the demo accounts. Set `SEED_DEMO_DATA=true` to also fill every feature with sample data, once.
+Copy `.env.example` to `.env.local` and fill it as described under Configure.
 
-| Account | Role |
+## Run
+
+```bash
+pnpm with-local next dev      # local: uses the local Supabase stack, ignores .env.local
+pnpm dev                      # uses .env.local (e.g. a hosted project)
+```
+
+Open http://localhost:3000. Demo accounts (password `Abcd@001`): `admin@yopmail.com`, `rider@yopmail.com`, `customer@yopmail.com`.
+
+Production: `pnpm build` then `pnpm start`. Before the first start, apply the migrations (`pnpm exec supabase link --project-ref <ref>`, then `pnpm exec supabase db push`).
+
+## Configure
+
+**Required — local** (`pnpm with-local` fills these in; only needed in `.env.local` for `pnpm dev`)
+
+| Variable | Value |
 |---|---|
-| `admin@yopmail.com` | Super admin |
-| `rider@yopmail.com` | Approved driver |
-| `customer@yopmail.com` | Passenger |
+| `NEXT_PUBLIC_SUPABASE_URL` | `http://127.0.0.1:54321` |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | From `pnpm exec supabase status` |
+| `APP_BASE_URL` | `http://localhost:3000` |
+| `NEXT_PUBLIC_APP_ENV` | `local` |
 
-The password for all three is `Abcd@001`; change it with `DEMO_PASSWORD`. Emails land in Mailpit at http://127.0.0.1:54324.
+**Required — production**
 
-To point the mobile apps at this server, use `http://10.0.2.2:3000/api/v1` from an Android emulator, or your PC's LAN IP from a phone.
-
-**If something goes wrong**
-- `supabase start` fails with `429 Too Many Requests`: run `pnpm exec supabase start -x vector`.
-- `schema "api" does not exist`: a half-created database. Run `pnpm db:reset`.
-- Containers stay in "Created": Docker can't start containers. Check WSL 2, then restart Docker Desktop.
-
-## Configuration
-
-Copy `.env.example` to `.env.local` to run against a hosted Supabase project with `pnpm dev`.
-
-| Variable | Required | Notes |
-|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | yes | Supabase → Project Settings → API |
-| `SUPABASE_SECRET_KEY` | yes | Server only. Never prefix it with `NEXT_PUBLIC_` |
-| `APP_BASE_URL` | yes | The public URL. Trip-share links are built from it |
-| `NEXT_PUBLIC_APP_ENV` | yes | `local`, `staging` or `production`. Demo accounts are off in production |
-| `ROUTING_PROVIDER`, `ROUTING_API_KEY` | no | `haversine` (default), `barikoi` or `google`. With `google`, place search also works |
-| `NOTIFY_*`, `RESEND_*`, `WHATSAPP_*`, `PUSH_*` | no | Email, WhatsApp and push providers. The default `log` sends nothing. See [notifications.md](docs/integrations/notifications.md) |
-| `WHATSAPP_OTP_TEMPLATE_NAME`, `SEND_SMS_HOOK_SECRET` | no | Phone sign-in codes on WhatsApp through the Supabase Send SMS hook. Locally the code is printed in the server log |
-| `INTERNAL_JOBS_SECRET` | no | Bearer secret for `POST /api/internal/jobs/*` (notifications, retention) |
-| `SEED_DEMO_USERS`, `SEED_DEMO_DATA`, `DEMO_PASSWORD` | no | Demo accounts and sample data (staging only) |
-
-## Hosted Supabase (once per environment)
-
-1. Apply the migrations: `pnpm exec supabase link --project-ref <ref>`, then `pnpm exec supabase db push`.
-2. Authentication settings:
-   - Sign-ups off, email provider on.
-   - Passwords at least 12 characters, with leaked-password protection.
-   - TOTP MFA on.
-   - JWT expiry 900 s, with refresh-token rotation.
-3. Authentication → Hooks → Custom Access Token: `private.custom_access_token_hook`.
-4. Email templates: use `supabase/templates/invite.html` and `recovery.html`. Set the Site URL, and add `<app>/auth/confirm` to the redirect URLs.
-5. API → Exposed schemas: `public` and `api` only.
-6. Put the variables above in the host's secret store.
-7. Sign in as `admin@yopmail.com` (you must change the password). Invite a real super admin, then suspend the yopmail account.
-
-## Scripts
-
-| Script | Purpose |
+| Variable | Value |
 |---|---|
-| `pnpm check` | Env secret scan, i18n, lint, typecheck, unit tests |
-| `pnpm test` / `pnpm test:e2e` | Vitest unit tests / Playwright (needs the app running) |
-| `pnpm db:test` / `pnpm db:lint` | pgTAP database tests / schema lint |
-| `pnpm db:reset` | Rebuild the local database from migrations |
-| `pnpm db:types` | Regenerate `src/types/database.gen.ts` after a migration |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase → Project Settings → API |
+| `SUPABASE_SECRET_KEY` | Same page. Server only; never prefix with `NEXT_PUBLIC_` |
+| `APP_BASE_URL` | The public URL of this backend |
+| `NEXT_PUBLIC_APP_ENV` | `production` |
+| `INTERNAL_JOBS_SECRET` | Random string of 32+ characters. Needed to run the scheduled jobs |
 
-## Layout and rules
+**Optional**
 
-- `src/app/api/v1`: mobile REST routes. Each one is `apiRoute(...)` plus one `api.*` RPC.
-- `src/server`: auth context, server actions, queries, services.
-- `supabase/migrations`: schema, RLS, `api.*` RPCs, `private.*` helpers. `supabase/tests` holds the pgTAP tests.
-- Every write goes through an `api.*` RPC. The secret-key client is used only in `src/server/services`.
-- Never commit `.env.local`.
+| Variable | Purpose |
+|---|---|
+| `ROUTING_PROVIDER`, `ROUTING_API_KEY` | `haversine` (default), `barikoi` or `google`. Google also enables place search |
+| `NOTIFY_EMAIL_PROVIDER`, `RESEND_API_KEY`, `NOTIFY_FROM` | Email: `log` (default), `resend` or `mailpit` |
+| `NOTIFY_PHONE_PROVIDER`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE_NAME` | WhatsApp messages: `log` (default) or `whatsapp` |
+| `WHATSAPP_OTP_TEMPLATE_NAME`, `SEND_SMS_HOOK_SECRET` | Phone sign-in codes on WhatsApp (Supabase Send SMS hook) |
+| `NOTIFY_PUSH_PROVIDER`, `PUSH_WEBHOOK_URL`, `PUSH_WEBHOOK_TOKEN` | Push: `log` (default) or `webhook` |
+| `SEED_DEMO_USERS`, `SEED_DEMO_DATA`, `DEMO_PASSWORD` | Demo accounts and sample data. Off in production |
+
+**Hosted Supabase, once** (Dashboard)
+1. Authentication: sign-ups off, email provider on, TOTP MFA on.
+2. Authentication → Hooks → Custom Access Token: `private.custom_access_token_hook`.
+3. API → Exposed schemas: `public` and `api` only.
+4. Optional, for phone sign-in: turn on the Phone provider, and add a Send SMS hook (HTTPS) at `<APP_BASE_URL>/api/webhooks/auth/send-sms`.
