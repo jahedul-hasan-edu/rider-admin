@@ -1,14 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
-import { publicEnv } from "@/lib/env.public";
-import type { Database } from "@/types/database";
-
-type SharedTrip = {
-  status: string;
-  destination_label: string | null;
-  driver_first_name: string;
-  vehicle: { registration_number: string; make: string | null; model: string | null; color: string | null };
-  location: { lat: number; lng: number; updated_at: string } | null;
-};
+import { getSharedTrip } from "@/server/services/trip-share";
 
 const STATUS_TEXT: Record<string, string> = {
   driver_assigned: "Driver is on the way to pick up",
@@ -32,11 +22,7 @@ h1{font-size:20px}p{margin:8px 0}.muted{color:#666;font-size:14px}a{color:#0a58c
 // GET /api/v1/share/{token} — public, read-only tracking page for a trip the passenger shared. Refreshes every 15 s.
 export async function GET(_request: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const supabase = createClient<Database>(publicEnv.NEXT_PUBLIC_SUPABASE_URL, publicEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  });
-  const { data } = await supabase.schema("api").rpc("get_shared_trip", { p_token: token });
-  const trip = data as SharedTrip | null;
+  const trip = await getSharedTrip(token);
   const headers = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
   if (!trip) {
     return new Response(page("<h1>This link has ended</h1><p>The trip is over or the link has expired.</p>", false), { status: 404, headers });

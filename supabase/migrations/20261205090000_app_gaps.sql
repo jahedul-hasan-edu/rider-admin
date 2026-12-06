@@ -331,4 +331,6 @@ grant execute on function
   api.remove_saved_place(uuid), api.list_trusted_contacts(), api.add_trusted_contact(text, text), api.remove_trusted_contact(uuid),
   api.current_ride(), api.create_trip_share(uuid), api.driver_trips(integer, text)
 to authenticated;
-grant execute on function api.get_shared_trip(text) to anon, authenticated;
+-- Only the server reads shared trips (the /share/{token} page, with the secret key); never anon or signed-in users.
+revoke execute on function api.get_shared_trip(text) from public, anon, authenticated;
+grant execute on function api.get_shared_trip(text) to service_role;

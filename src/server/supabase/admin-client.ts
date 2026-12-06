@@ -16,7 +16,8 @@ export type AdminClientPurpose =
   | "webhook.process"
   | "job.run"
   | "seed.demo"
-  | "admin.create_user";
+  | "admin.create_user"
+  | "trip.share_view";
 
 /** Secret-key client. Never import from client components (enforced by ESLint). */
 export function createSupabaseAdminClient(purpose: AdminClientPurpose) {
