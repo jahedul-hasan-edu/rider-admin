@@ -3,6 +3,7 @@ import { z } from "zod";
 import { publicEnv } from "@/lib/env.public";
 import { log } from "@/server/log";
 import { createSupabaseAdminClient } from "@/server/supabase/admin-client";
+import { sendWhatsApp } from "./whatsapp";
 
 // Delivers the notification outbox (docs/spec/04 §13, §14). The database queues; this worker sends and reports back.
 // Providers are plain HTTPS calls (no SDKs) and every channel has a "log" provider that sends nothing, which is the
@@ -67,20 +68,27 @@ async function sendEmail(m: OutboxMessage, env: Env) {
   log.info({ channel: "email", id: m.id, subject: m.subject }, "notification (log provider)");
 }
 
-async function sendSms(m: OutboxMessage, env: Env) {
+// Phone messages go out on WhatsApp (services/whatsapp.ts). A message to someone who has not written to the business in
+// the last 24 hours must use an approved template: set WHATSAPP_TEMPLATE_NAME to one with two body variables
+// ({{1}} = subject, {{2}} = text). Without it, plain text is sent, which Meta accepts only inside that window.
+async function sendPhone(m: OutboxMessage, env: Env) {
   if (!m.to) throw new Error("no phone number");
-  const provider = env.NOTIFY_SMS_PROVIDER ?? "log";
-  if (provider === "twilio") {
-    const sid = env.TWILIO_ACCOUNT_SID;
-    const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
-      method: "POST",
-      headers: { Authorization: `Basic ${Buffer.from(`${sid}:${env.TWILIO_AUTH_TOKEN}`).toString("base64")}`, "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ To: m.to, From: env.TWILIO_FROM ?? "", Body: `${m.subject}: ${m.body}`.slice(0, 600) }),
-      signal: timeout(),
-    });
-    return expectOk(res, "Twilio");
+  if ((env.NOTIFY_PHONE_PROVIDER ?? "log") === "whatsapp") {
+    const template = env.WHATSAPP_TEMPLATE_NAME;
+    return sendWhatsApp(
+      template
+        ? {
+            kind: "template",
+            to: m.to,
+            name: template,
+            language: env.WHATSAPP_TEMPLATE_LANGUAGE ?? "en",
+            components: [{ type: "body", parameters: [{ type: "text", text: m.subject.slice(0, 200) }, { type: "text", text: m.body.slice(0, 900) }] }],
+          }
+        : { kind: "text", to: m.to, text: `${m.subject}: ${m.body}` },
+      env,
+    );
   }
-  log.info({ channel: "sms", id: m.id }, "notification (log provider)");
+  log.info({ channel: "whatsapp", id: m.id }, "notification (log provider)");
 }
 
 async function sendPush(m: OutboxMessage, env: Env) {
@@ -100,7 +108,8 @@ async function sendPush(m: OutboxMessage, env: Env) {
   log.info({ channel: "push", id: m.id, devices: tokens.length }, "notification (log provider)");
 }
 
-const SENDERS = { email: sendEmail, sms: sendSms, push: sendPush } as const;
+// The outbox channel is still called "sms" in the database; it means "a message to the phone number", sent on WhatsApp.
+const SENDERS = { email: sendEmail, sms: sendPhone, push: sendPush } as const;
 
 /** Claims up to `limit` queued messages, sends them, and records each outcome. Safe to run concurrently. */
 export async function runNotifyJob(limit = 20, env: Env = process.env): Promise<{ claimed: number; sent: number; failed: number }> {

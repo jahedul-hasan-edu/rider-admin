@@ -33,6 +33,6 @@ holding `safety.view`, and the `sos_unacked` alert if nobody acknowledged it wit
 - Everyone holding `safety.view` is also emailed, texted (if their profile has a phone) and pushed (if they registered a device) the
   moment an SOS is raised. Check Settings → Delivery if you suspect messages are not arriving: it shows failures with reasons.
   Make sure every on-call person has a phone number on their profile and the provider keys are configured
-  (`NOTIFY_SMS_PROVIDER`, `NOTIFY_EMAIL_PROVIDER`, `NOTIFY_PUSH_PROVIDER`; the default `log` provider sends nothing).
+  (`NOTIFY_PHONE_PROVIDER`, `NOTIFY_EMAIL_PROVIDER`, `NOTIFY_PUSH_PROVIDER`; the default `log` provider sends nothing).
 - Photos, PDFs, audio and video can be attached to the incident by the reporter or by you (incident page → Evidence). Opening a file is
   logged and needs `safety.view_evidence`.

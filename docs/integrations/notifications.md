@@ -20,20 +20,48 @@ To use another email service, the adapter is one small function (`sendEmail` in 
 Supabase Auth's own emails (password reset, invitations) are separate: configure custom SMTP in the Supabase dashboard
 (Authentication → SMTP) with the same Resend credentials so those come from your domain too.
 
-## SMS: Twilio (built)
+## Phone messages: WhatsApp (built)
+
+Messages to a phone number (the outbox channel `sms`) are sent on WhatsApp with Meta's WhatsApp Cloud API. There is no SMS gateway.
 
 ```
-NOTIFY_SMS_PROVIDER=twilio
-TWILIO_ACCOUNT_SID=AC...
-TWILIO_AUTH_TOKEN=...
-TWILIO_FROM=+1...   # or a Messaging Service sender
+NOTIFY_PHONE_PROVIDER=whatsapp
+WHATSAPP_ACCESS_TOKEN=...          # System User permanent token with whatsapp_business_messaging
+WHATSAPP_PHONE_NUMBER_ID=...       # WhatsApp Manager → API Setup
+WHATSAPP_TEMPLATE_NAME=rider_alert # approved template, body: "{{1}}: {{2}}"
+WHATSAPP_TEMPLATE_LANGUAGE=en
 ```
 
-Bangladesh note: Twilio's reach and sender-ID rules there are limited. Local gateways (SSL Wireless, Banglalink, Robi,
-GP) usually need a registered sender ID (mask) and a contract, which takes days. If you pick one, send us its HTTP API
-document; it is the same shape as the Twilio adapter (one `fetch` call) and will take under an hour.
+Setup: create a Meta Business app, add the WhatsApp product, register a business phone number, and create and get approval for a
+Utility template whose body has two variables. Meta only accepts free-form text to someone who wrote to the business
+in the last 24 hours. So production needs the template; leave `WHATSAPP_TEMPLATE_NAME` empty only to test with your own number.
 
-Phone numbers are stored in international format (`+8801...`); the adapter sends them as they are.
+Phone numbers are stored in international format (`+8801...`); the adapter drops the `+` as the API expects.
+
+## Phone sign-in codes: WhatsApp (built)
+
+Supabase Auth makes the code and calls our **Send SMS hook** (`POST /api/webhooks/auth/send-sms`) in place of an SMS provider.
+The hook checks Supabase's signature, then sends the code with an approved WhatsApp **Authentication** template.
+
+```
+NOTIFY_PHONE_PROVIDER=whatsapp           # same switch as phone notifications
+WHATSAPP_ACCESS_TOKEN=... / WHATSAPP_PHONE_NUMBER_ID=...
+WHATSAPP_OTP_TEMPLATE_NAME=rider_code    # category AUTHENTICATION, with the "Copy code" button
+WHATSAPP_OTP_TEMPLATE_LANGUAGE=en
+SEND_SMS_HOOK_SECRET=v1,whsec_...        # shown by Supabase when you create the hook
+```
+
+**Hosted setup:**
+1. Turn on Authentication → Providers → **Phone**. No SMS provider is needed.
+2. Go to Authentication → Hooks → **Send SMS** → HTTPS, and set the URL to `<APP_BASE_URL>/api/webhooks/auth/send-sms`. Generate a secret and put it in `SEND_SMS_HOOK_SECRET`.
+3. Set `EXPO_PUBLIC_PHONE_SIGN_IN=true` in both apps.
+
+**Local setup:** this is wired in `supabase/config.toml`. The secret lives in `supabase/.env` and `.env.local`, and the two must match. With
+`NOTIFY_PHONE_PROVIDER=log`, the code is printed in the server log (`"sign-in code"`) so you can sign in without
+WhatsApp. That only happens when `NEXT_PUBLIC_APP_ENV=local`.
+
+**Who can use it:** sign-ups are still off, so only accounts that already have that phone number get a code. New numbers get
+`signup_disabled` (gap B1).
 
 ## Push: webhook relay (built), FCM/APNs direct (not built)
 

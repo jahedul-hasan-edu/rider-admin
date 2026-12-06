@@ -261,8 +261,9 @@ subject = "Your Rider Admin password was changed"
 content_path = "./supabase/templates/password_changed.html"
 
 [auth.sms]
-# Allow/disallow new user signups via SMS to your project.
-enable_signup = false
+# Turns phone sign-in on (codes go out on WhatsApp via the Send SMS hook below).
+# Self sign-up is still blocked by the global [auth] enable_signup = false above.
+enable_signup = true
 # If enabled, users need to confirm their phone number before signing in.
 enable_confirmations = false
 # Template for sending OTP to users
@@ -292,13 +293,22 @@ max_frequency = "5s"
 enabled = true
 uri = "pg-functions://postgres/private/custom_access_token_hook"
 
-# Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
-[auth.sms.twilio]
-enabled = false
-account_sid = ""
-message_service_sid = ""
-# DO NOT commit your Twilio auth token to git. Use environment variable substitution instead:
-auth_token = "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"
+# Phone sign-in codes are delivered on WhatsApp: Supabase calls our Send SMS hook instead of an SMS provider
+# (src/app/api/webhooks/auth/send-sms). Locally the app runs on the host, so Auth (in Docker) reaches it via
+# host.docker.internal. SEND_SMS_HOOK_SECRET ("v1,whsec_<base64>") must be in supabase/.env and in .env.local.
+# Hosted: Authentication → Hooks → Send SMS → HTTPS → <APP_BASE_URL>/api/webhooks/auth/send-sms.
+[auth.hook.send_sms]
+enabled = true
+uri = "http://host.docker.internal:3000/api/webhooks/auth/send-sms"
+secrets = "env(SEND_SMS_HOOK_SECRET)"
+
+# On-switch only. This CLI version enables phone sign-in only when an SMS provider block is enabled. While the
+# Send SMS hook above is on, Supabase never calls this provider; every code goes to the hook (WhatsApp).
+# Hosted projects don't need this: turn on Authentication → Providers → Phone and set the hook there.
+[auth.sms.messagebird]
+enabled = true
+originator = "Rider"
+access_key = "unused-hook-delivers-codes"
 
 # Multi-factor-authentication is available to Supabase Pro plan.
 [auth.mfa]

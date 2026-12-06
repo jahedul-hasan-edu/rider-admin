@@ -10,7 +10,7 @@ the system runs end to end with cash payments, and messages are written to the s
 | Page | What it unlocks | Needs from you | Status of the code |
 |---|---|---|---|
 | [scheduler.md](scheduler.md) | Messages, exports, archives and file clean-up run by themselves | A scheduler that calls one URL every minute | Done: the endpoint exists |
-| [notifications.md](notifications.md) | Real email, SMS and push messages | Resend, Twilio (or another SMS gateway), a push relay | Done for Resend, Twilio and a push webhook |
+| [notifications.md](notifications.md) | Real email, WhatsApp and push messages | Resend, WhatsApp Cloud API, a push relay | Done for Resend, WhatsApp and a push webhook |
 | [routing.md](routing.md) | Road-accurate distance and time for quotes | A Google Routes key (Barikoi is not written yet) | Google done, Barikoi not |
 | [digital-payments.md](digital-payments.md) | bKash, Nagad and card payments, provider refunds | Merchant accounts and sandbox credentials | Not built: needs the provider's API |
 | [payout-provider.md](payout-provider.md) | Paying drivers automatically | A disbursement account or a bank file format | Not built: payouts are exported and marked by hand |
