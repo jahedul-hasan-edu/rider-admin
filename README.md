@@ -15,18 +15,26 @@ Copy `.env.example` to `.env.local` and fill it as described under Configure.
 
 ## Run
 
-```bash
-pnpm with-local next dev      # local: uses the local Supabase stack, ignores .env.local
-pnpm dev                      # uses .env.local (e.g. a hosted project)
-```
-
 Open http://localhost:3000. Demo accounts (password `Abcd@001`): `admin@yopmail.com`, `rider@yopmail.com`, `customer@yopmail.com`.
 
-Production: `pnpm build` then `pnpm start`. Before the first start, apply the migrations (`pnpm exec supabase link --project-ref <ref>`, then `pnpm exec supabase db push`).
+**Variables from `.env.local`** (local development):
+
+```bash
+pnpm dev
+```
+
+**Variables from `.env`** (production, or any environment that uses a `.env` file):
+
+```bash
+pnpm build
+pnpm start:env        # for development with .env instead: pnpm dev:env
+```
+
+Both files use the same variable names (see Configure). Before the first production start, apply the migrations: `pnpm exec supabase link --project-ref <ref>`, then `pnpm exec supabase db push`.
 
 ## Configure
 
-**Required — local** (`pnpm with-local` fills these in; only needed in `.env.local` for `pnpm dev`)
+**Required — local** (`.env.local`)
 
 | Variable | Value |
 |---|---|
@@ -35,7 +43,7 @@ Production: `pnpm build` then `pnpm start`. Before the first start, apply the mi
 | `APP_BASE_URL` | `http://localhost:3000` |
 | `NEXT_PUBLIC_APP_ENV` | `local` |
 
-**Required — production**
+**Required — production** (`.env`)
 
 | Variable | Value |
 |---|---|
