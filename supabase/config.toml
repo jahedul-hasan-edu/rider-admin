@@ -255,6 +255,14 @@ content_path = "./supabase/templates/invite.html"
 subject = "Reset your Rider Admin password"
 content_path = "./supabase/templates/recovery.html"
 
+[auth.email.template.magic_link]
+subject = "Your Rider sign-in code"
+content_path = "./supabase/templates/sign_in_code.html"
+
+[auth.email.template.confirmation]
+subject = "Your Rider sign-in code"
+content_path = "./supabase/templates/sign_in_code.html"
+
 [auth.email.notification.password_changed]
 enabled = true
 subject = "Your Rider Admin password was changed"
